@@ -1,0 +1,25 @@
+services:
+  web:
+    build: .
+    ports:
+      - "8000:6000"
+    volumes:
+      - ./:/app
+      - vault_data:/app/instance
+    env_file:
+      - .env
+    environment:
+      - FLASK_APP=app.py
+      - FLASK_ENV=development
+      - SECRET_KEY=vault-life-cdp-secret-2025
+      - PORT=6000
+    restart: unless-stopped
+    networks:
+      - vault_network
+
+volumes:
+  vault_data:
+
+networks:
+  vault_network:
+    driver: bridge

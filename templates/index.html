@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VAULT - Life CDP</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #141414;
+            --bg-tertiary: #1a1a1a;
+            --text-primary: #ffffff;
+            --text-secondary: #888888;
+            --accent-safe: #00ff88;
+            --accent-warning: #ffaa00;
+            --accent-danger: #ff3366;
+            --accent-liquidation: #ff0044;
+            --border: #2a2a2a;
+            --ether: #627eea;
+        }
+
+        body {
+            font-family: 'SF Mono', 'Monaco', 'Inconsolata', monospace;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 30px;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            letter-spacing: 4px;
+            background: linear-gradient(90deg, var(--accent-safe), var(--ether));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .vault-value {
+            text-align: right;
+        }
+
+        .vault-label {
+            color: var(--text-secondary);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .vault-years {
+            font-size: 24px;
+            margin-top: 5px;
+        }
+
+        .arrow {
+            color: var(--accent-safe);
+            margin: 0 10px;
+        }
+
+        /* Main CR Display */
+        .cr-display {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cr-display::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--accent-safe);
+            transition: all 0.3s ease;
+        }
+
+        .cr-display.warning::before {
+            background: var(--accent-warning);
+        }
+
+        .cr-display.danger::before {
+            background: var(--accent-danger);
+        }
+
+        .cr-display.liquidation::before {
+            background: var(--accent-liquidation);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .cr-label {
+            color: var(--text-secondary);
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+
+        .cr-value {
+            font-size: 72px;
+            font-weight: bold;
+            line-height: 1;
+            margin-bottom: 10px;
+        }
+
+        .cr-status {
+            font-size: 18px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            padding: 8px 20px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 10px;
+        }
+
+        .status-safe {
+            background: rgba(0, 255, 136, 0.1);
+            color: var(--accent-safe);
+        }
+
+        .status-watch {
+            background: rgba(255, 170, 0, 0.1);
+            color: var(--accent-warning);
+        }
+
+        .status-margin {
+            background: rgba(255, 51, 102, 0.1);
+            color: var(--accent-danger);
+        }
+
+        .status-liquidated {
+            background: rgba(255, 0, 68, 0.1);
+            color: var(--accent-liquidation);
+        }
+
+        /* Metrics Grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .metric-card {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+        }
+
+        .metric-card:hover {
+            border-color: var(--accent-safe);
+            transform: translateY(-2px);
+        }
+
+        .metric-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .metric-title {
+            color: var(--text-secondary);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .metric-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .metric-value {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .metric-change {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .positive {
+            color: var(--accent-safe);
+        }
+
+        .negative {
+            color: var(--accent-danger);
+        }
+
+        /* Action Buttons */
+        .action-section {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+
+        .action-title {
+            font-size: 18px;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .action-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .action-btn {
+            background: var(--bg-tertiary);
+            border: 2px solid var(--border);
+            color: var(--text-primary);
+            padding: 15px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .action-btn:hover {
+            border-color: var(--accent-safe);
+            transform: translateY(-2px);
+        }
+
+        .action-btn.primary {
+            background: linear-gradient(135deg, var(--accent-safe), var(--ether));
+            border: none;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .action-btn.danger {
+            border-color: var(--accent-danger);
+        }
+
+        .action-btn.danger:hover {
+            background: rgba(255, 51, 102, 0.1);
+        }
+
+        /* Ledger Feed */
+        .ledger {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 30px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .ledger-title {
+            font-size: 18px;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .ledger-entry {
+            padding: 12px;
+            margin-bottom: 10px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .ledger-entry.collateral {
+            border-left-color: var(--accent-safe);
+        }
+
+        .ledger-entry.risk {
+            border-left-color: var(--accent-danger);
+        }
+
+        .ledger-time {
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+
+        .ledger-text {
+            flex: 1;
+            margin: 0 15px;
+        }
+
+        .ledger-impact {
+            font-weight: bold;
+        }
+
+        /* Oracle Status */
+        .oracle-status {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 15px;
+            border: 1px solid var(--border);
+            width: 300px;
+        }
+
+        .oracle-title {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            margin-bottom: 15px;
+        }
+
+        .oracle-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .oracle-name {
+            font-size: 14px;
+        }
+
+        .oracle-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-safe);
+        }
+
+        .oracle-indicator.offline {
+            background: var(--accent-danger);
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* Identity Anchors */
+        .identity-anchors {
+            text-align: center;
+            padding: 40px 0;
+            font-size: 20px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            opacity: 0.7;
+        }
+
+        .anchor {
+            margin: 10px 0;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-tertiary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-secondary);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .modal-title {
+            font-size: 24px;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .timer-display {
+            font-size: 72px;
+            font-weight: bold;
+            margin: 30px 0;
+            color: var(--accent-safe);
+        }
+
+        .modal-btn {
+            background: linear-gradient(135deg, var(--accent-safe), var(--ether));
+            border: none;
+            color: var(--text-primary);
+            padding: 15px 40px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">VAULT</div>
+            <div class="vault-value">
+                <div class="vault-label">Vault Value</div>
+                <div class="vault-years">
+                    <span id="currentYears">47</span>
+                    <span class="arrow">→</span>
+                    <span style="color: var(--accent-safe)">1,000</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main CR Display -->
+        <div class="cr-display" id="crDisplay">
+            <div class="cr-label">Collateral Ratio</div>
+            <div class="cr-value" id="crValue">1.23</div>
+            <div class="cr-status status-safe" id="crStatus">SAFE</div>
+        </div>
+
+        <!-- Metrics Grid -->
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-header">
+                    <div class="metric-title">Sugar Liquidation</div>
+                    <div class="metric-icon" style="background: rgba(255, 51, 102, 0.2);">🍬</div>
+                </div>
+                <div class="metric-value"><span id="sugarRemaining">42</span>g</div>
+                <div class="metric-change">Remaining today before margin call</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-header">
+                    <div class="metric-title">Collateral</div>
+                    <div class="metric-icon" style="background: rgba(0, 255, 136, 0.2);">💪</div>
+                </div>
+                <div class="metric-value">+<span id="collateralToday">7.5</span></div>
+                <div class="metric-change positive">↑ 12% from yesterday</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-header">
+                    <div class="metric-title">Risk</div>
+                    <div class="metric-icon" style="background: rgba(255, 170, 0, 0.2);">⚠️</div>
+                </div>
+                <div class="metric-value"><span id="riskToday">3.0</span></div>
+                <div class="metric-change negative">↑ 5% from yesterday</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-header">
+                    <div class="metric-title">Streak</div>
+                    <div class="metric-icon" style="background: rgba(98, 126, 234, 0.2);">🔥</div>
+                </div>
+                <div class="metric-value"><span id="streak">4</span> days</div>
+                <div class="metric-change">Clean sugar days</div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-section">
+            <div class="action-title">Actions</div>
+            <div class="action-grid">
+                <button class="action-btn primary" onclick="burnCraving()">
+                    BURN THE CRAVING
+                </button>
+                <button class="action-btn" onclick="logAction('burpees')">
+                    90-Second Burpee Burst
+                </button>
+                <button class="action-btn" onclick="logAction('squats')">
+                    30 Slow Squats + Plank
+                </button>
+                <button class="action-btn" onclick="logAction('walk')">
+                    Walk the Block (8 min)
+                </button>
+                <button class="action-btn" onclick="logAction('protein')">
+                    30g Protein Fix
+                </button>
+                <button class="action-btn" onclick="logAction('fiber')">
+                    Fiber Boost
+                </button>
+                <button class="action-btn" onclick="logAction('cold')">
+                    Cold Shower (2 min)
+                </button>
+                <button class="action-btn danger" onclick="holdLine()">
+                    HOLD THE LINE
+                </button>
+            </div>
+        </div>
+
+        <!-- Ledger Feed -->
+        <div class="ledger">
+            <div class="ledger-title">Ledger</div>
+            <div id="ledgerFeed">
+                <div class="ledger-entry collateral">
+                    <span class="ledger-time">14:32</span>
+                    <span class="ledger-text">+25 min Zone 2 → +Collateral</span>
+                    <span class="ledger-impact positive">+2.5</span>
+                </div>
+                <div class="ledger-entry collateral">
+                    <span class="ledger-time">12:15</span>
+                    <span class="ledger-text">Breakfast: +28g protein, +9g fiber → +Collateral</span>
+                    <span class="ledger-impact positive">+3.7</span>
+                </div>
+                <div class="ledger-entry risk">
+                    <span class="ledger-time">10:30</span>
+                    <span class="ledger-text">Snack: +18g added sugar → +Risk</span>
+                    <span class="ledger-impact negative">-2.4</span>
+                </div>
+                <div class="ledger-entry collateral">
+                    <span class="ledger-time">07:00</span>
+                    <span class="ledger-text">Sleep: 7.5 hours, HRV 45 → +Collateral</span>
+                    <span class="ledger-impact positive">+1.8</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Identity Anchors -->
+        <div class="identity-anchors">
+            <div class="anchor">Sugar is liquidation</div>
+            <div class="anchor" style="color: var(--ether)">Ether compounds. So do I.</div>
+        </div>
+    </div>
+
+    <!-- Oracle Status -->
+    <div class="oracle-status">
+        <div class="oracle-title">Oracle Status</div>
+        <div class="oracle-item">
+            <span class="oracle-name">MyFitnessPal</span>
+            <div class="oracle-indicator" id="mfpStatus"></div>
+        </div>
+        <div class="oracle-item">
+            <span class="oracle-name">Oura Ring</span>
+            <div class="oracle-indicator" id="ouraStatus"></div>
+        </div>
+        <div class="oracle-item">
+            <span class="oracle-name">Withings Scale</span>
+            <div class="oracle-indicator" id="withingsStatus"></div>
+        </div>
+    </div>
+
+    <!-- Burn Craving Modal -->
+    <div class="modal" id="burnModal">
+        <div class="modal-content">
+            <div class="modal-title">BURN THE CRAVING</div>
+            <div class="timer-display" id="timer">90</div>
+            <button class="modal-btn" id="startBtn" onclick="startTimer()">START</button>
+            <button class="modal-btn" onclick="closeModal()" style="background: var(--bg-tertiary);">CANCEL</button>
+        </div>
+    </div>
+
+    <script>
+        // Connect to Flask backend
+        const API_URL = '';
+
+        // Fetch and update vault status
+        async function updateVaultStatus() {
+            try {
+                const response = await fetch(`${API_URL}/api/vault/status`);
+                const data = await response.json();
+                
+                // Update CR display
+                document.getElementById('crValue').textContent = data.collateral_ratio.toFixed(2);
+                document.getElementById('currentYears').textContent = data.years_of_life;
+                document.getElementById('streak').textContent = data.streak_days;
+                document.getElementById('sugarRemaining').textContent = Math.max(0, 25 - (data.sugar_remaining || 0));
+                document.getElementById('collateralToday').textContent = data.collateral_total.toFixed(1);
+                document.getElementById('riskToday').textContent = data.risk_total.toFixed(1);
+                
+                // Update status styling
+                updateCRDisplay(data.collateral_ratio, data.status);
+            } catch (error) {
+                console.error('Error fetching vault status:', error);
+            }
+        }
+
+        // Update CR Display styling
+        function updateCRDisplay(ratio, status) {
+            const crDisplay = document.getElementById('crDisplay');
+            const crStatus = document.getElementById('crStatus');
+            
+            // Remove all status classes
+            crDisplay.className = 'cr-display';
+            crStatus.className = 'cr-status';
+            
+            if (ratio >= 1.20) {
+                crStatus.textContent = 'SAFE';
+                crStatus.classList.add('status-safe');
+            } else if (ratio >= 1.05) {
+                crDisplay.classList.add('warning');
+                crStatus.textContent = 'WATCH';
+                crStatus.classList.add('status-watch');
+            } else if (ratio >= 1.00) {
+                crDisplay.classList.add('danger');
+                crStatus.textContent = 'MARGIN CALL';
+                crStatus.classList.add('status-margin');
+            } else {
+                crDisplay.classList.add('liquidation');
+                crStatus.textContent = 'LIQUIDATED';
+                crStatus.classList.add('status-liquidated');
+            }
+        }
+
+        // Fetch and update ledger
+        async function updateLedger() {
+            try {
+                const response = await fetch(`${API_URL}/api/ledger?limit=10`);
+                const entries = await response.json();
+                
+                const ledgerFeed = document.getElementById('ledgerFeed');
+                ledgerFeed.innerHTML = '';
+                
+                entries.forEach(entry => {
+                    const time = new Date(entry.timestamp).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+                    const entryEl = document.createElement('div');
+                    entryEl.className = `ledger-entry ${entry.type}`;
+                    entryEl.innerHTML = `
+                        <span class="ledger-time">${time}</span>
+                        <span class="ledger-text">${entry.description}</span>
+                        <span class="ledger-impact ${entry.type === 'collateral' ? 'positive' : 'negative'}">
+                            ${entry.impact > 0 ? '+' : ''}${entry.impact}
+                        </span>
+                    `;
+                    ledgerFeed.appendChild(entryEl);
+                });
+            } catch (error) {
+                console.error('Error fetching ledger:', error);
+            }
+        }
+
+        // Log action to backend
+        async function logAction(action) {
+            try {
+                const response = await fetch(`${API_URL}/api/actions/${action}`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Refresh data
+                    updateVaultStatus();
+                    updateLedger();
+                }
+            } catch (error) {
+                console.error('Error logging action:', error);
+            }
+        }
+
+        function holdLine() {
+            logAction('hold_line');
+        }
+
+        // Burn Craving Timer
+        let timerInterval;
+        let timeRemaining = 90;
+
+        function burnCraving() {
+            document.getElementById('burnModal').classList.add('active');
+            timeRemaining = 90;
+            document.getElementById('timer').textContent = timeRemaining;
+        }
+
+        function startTimer() {
+            document.getElementById('startBtn').style.display = 'none';
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                document.getElementById('timer').textContent = timeRemaining;
+                
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    completeTimer();
+                }
+            }, 1000);
+        }
+
+        async function completeTimer() {
+            await logAction('burn_craving');
+            closeModal();
+        }
+
+        function closeModal() {
+            document.getElementById('burnModal').classList.remove('active');
+            clearInterval(timerInterval);
+            document.getElementById('startBtn').style.display = 'block';
+        }
+
+        // Update oracle status
+        async function updateOracleStatus() {
+            try {
+                const response = await fetch(`${API_URL}/api/oracles/status`);
+                const data = await response.json();
+                
+                data.oracles.forEach(oracle => {
+                    let indicator;
+                    if (oracle.name === 'MyFitnessPal') indicator = document.getElementById('mfpStatus');
+                    else if (oracle.name === 'Oura') indicator = document.getElementById('ouraStatus');
+                    else if (oracle.name === 'Withings') indicator = document.getElementById('withingsStatus');
+                    
+                    if (indicator) {
+                        if (oracle.is_online) {
+                            indicator.classList.remove('offline');
+                        } else {
+                            indicator.classList.add('offline');
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Error fetching oracle status:', error);
+            }
+        }
+
+        // Initialize and set up periodic updates
+        window.addEventListener('load', () => {
+            updateVaultStatus();
+            updateLedger();
+            updateOracleStatus();
+            
+            // Update every 10 seconds
+            setInterval(updateVaultStatus, 10000);
+            setInterval(updateLedger, 15000);
+            setInterval(updateOracleStatus, 30000);
+        });
+    </script>
+</body>
+</html>
